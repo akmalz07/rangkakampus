@@ -1,0 +1,21 @@
+{
+  "name": "rangkakampus",
+  "version": "1.0.0",
+  "description": "Campus network design simulator in the browser: draw the topology, plan VLANs and subnets (VLSM), check addressing and trace a packet hop by hop. Portfolio demo.",
+  "scripts": {
+    "css": "tailwindcss -i tailwind/app.css -o css/app.css --minify",
+    "start": "python3 -m http.server 8000",
+    "icons": "node scripts/build_icons.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/solar": "^1.2.18",
+    "@tailwindcss/cli": "^4.1.17",
+    "iconify-icon": "^2.3.0",
+    "tailwindcss": "^4.1.17"
+  }
+}

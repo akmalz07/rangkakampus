@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ms" dir="ltr" data-color-theme="Blue_Theme" class="light selected" data-layout="vertical" data-card="shadow">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RangkaKampus: simulator rangkaian kampus</title>
+<meta name="claude:search" content="A campus network design simulator in Malay: draw routers, switches, access points, PCs and servers, plan VLANs and VLSM subnets, check for duplicate IPs and wrong gateways, trace a ping hop by hop and generate Cisco configs. Admin dashboard style.">
+<meta name="description" content="Lukis rangkaian kampus, rancang VLAN dan subnet (VLSM), semak IP bertindih dan gateway salah, dan surih laluan paket dari PC ke PC. Demo portfolio.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script>if (localStorage.getItem("rk-theme") === "dark") document.documentElement.classList.replace("light", "dark");</script>
+</head>
+<body class="bg-lightgray dark:bg-dark">
+<div id="main-wrapper" class="flex">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="left-sidebar fixed top-0 left-0 z-30 h-screen w-[270px] shrink-0 -translate-x-full xl:translate-x-0 transition-transform duration-300 border-r border-border dark:border-darkborder bg-white dark:bg-dark flex flex-col">
+    <div class="py-5 px-6 flex items-center gap-3">
+      <img src="favicon.svg" width="38" height="38" alt="">
+      <div>
+        <div class="text-lg font-bold text-dark dark:text-white leading-tight">RangkaKampus</div>
+        <div class="text-xs text-bodytext dark:text-darklink">Simulator rangkaian kampus</div>
+      </div>
+    </div>
+    <nav class="px-6 mt-2 flex-1 overflow-y-auto">
+      <ul id="sidebarnav">
+        <div class="caption">Ringkasan</div>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#dashboard" data-tab="dashboard"><iconify-icon icon="solar:widget-5-linear" class="text-xl"></iconify-icon><span>Dashboard</span></a></li>
+        <div class="caption mt-6">Reka bentuk</div>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#topologi" data-tab="topologi"><iconify-icon icon="solar:routing-2-linear" class="text-xl"></iconify-icon><span>Topologi</span></a></li>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#pelan" data-tab="pelan"><iconify-icon icon="solar:layers-minimalistic-linear" class="text-xl"></iconify-icon><span>Pelan VLAN &amp; subnet</span></a></li>
+        <div class="caption mt-6">Ujian</div>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#semakan" data-tab="semakan"><iconify-icon icon="solar:shield-check-linear" class="text-xl"></iconify-icon><span>Semakan</span><span id="nav-issues" class="ms-auto rounded-full px-2 text-[11px] py-0.5"></span></a></li>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#laluan" data-tab="laluan"><iconify-icon icon="solar:map-arrow-right-linear" class="text-xl"></iconify-icon><span>Laluan paket</span></a></li>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#konfig" data-tab="konfig"><iconify-icon icon="solar:code-square-linear" class="text-xl"></iconify-icon><span>Konfigurasi</span></a></li>
+        <div class="caption mt-6">Info</div>
+        <li class="sidebar-item"><a class="sidebar-link dark-sidebar-link gap-3 px-3 py-2.5 mb-0.5" href="#tentang" data-tab="tentang"><iconify-icon icon="solar:info-circle-linear" class="text-xl"></iconify-icon><span>Cara ia berfungsi</span></a></li>
+      </ul>
+    </nav>
+    <div class="m-6 p-4 rounded-md bg-lightprimary text-xs text-link dark:text-darklink">
+      <strong class="block text-dark dark:text-white mb-1">Disimpan dalam pelayar</strong>
+      Reka bentuk anda disimpan automatik dalam pelayar ini. Eksport JSON untuk berkongsi.
+    </div>
+  </aside>
+  <div id="backdrop" class="fixed inset-0 z-20 bg-black/40 hidden xl:hidden"></div>
+
+  <div class="page-wrapper w-full min-w-0 xl:ml-[270px]" role="main">
+    <header class="top-header sticky top-0 z-10 bg-white dark:bg-dark border-b border-border dark:border-darkborder">
+      <div class="px-5 py-3 flex items-center gap-3">
+        <button id="menu" class="xl:hidden h-10 w-10 flex items-center justify-center rounded-full text-2xl text-link dark:text-darklink light-dark-hoverbg" aria-label="Buka menu"><iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon></button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="text-lg">Dashboard</h1>
+          <p id="page-sub" class="text-xs text-bodytext dark:text-darklink truncate"></p>
+        </div>
+        <div class="ms-auto flex items-center gap-2">
+          <label class="hidden md:flex items-center gap-2 text-xs text-bodytext dark:text-darklink">Senario
+            <select id="preset" class="text-sm py-1.5"></select>
+          </label>
+          <a href="https://github.com/akmalz07/rangkakampus" target="_blank" rel="noopener" class="h-10 w-10 flex items-center justify-center rounded-full text-xl text-link dark:text-darklink light-dark-hoverbg" aria-label="Kod di GitHub"><iconify-icon icon="mdi:github"></iconify-icon></a>
+          <button id="theme" class="h-10 w-10 flex items-center justify-center rounded-full text-xl text-link dark:text-darklink light-dark-hoverbg" aria-label="Tukar cerah atau gelap"><iconify-icon icon="solar:moon-linear"></iconify-icon></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container full-container py-6">
+
+      <!-- DASHBOARD -->
+      <section id="tab-dashboard" class="tab-pane active">
+        <div id="dash-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-6 mb-6"></div>
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 xl:col-span-8">
+            <div class="card h-full"><div class="card-body p-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                <div><h5 class="card-title">Penggunaan alamat IP setiap VLAN</h5><p class="card-subtitle">Host yang dilukis berbanding alamat boleh guna dalam subnet router</p></div>
+                <a href="#pelan" data-go="pelan" class="text-sm text-primary">Buka pelan</a>
+              </div>
+              <div id="dash-usage" class="space-y-4"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-4">
+            <div class="card h-full"><div class="card-body p-6">
+              <h5 class="card-title">Status reka bentuk</h5>
+              <p class="card-subtitle mb-4">Daripada semakan automatik</p>
+              <div id="dash-health"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 lg:col-span-6 xl:col-span-4">
+            <div class="card h-full"><div class="card-body p-6">
+              <h5 class="card-title">Peranti</h5>
+              <p class="card-subtitle mb-4">Mengikut jenis</p>
+              <div id="dash-devices" class="space-y-3"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 lg:col-span-6 xl:col-span-4">
+            <div class="card h-full"><div class="card-body p-6">
+              <h5 class="card-title">Ruang alamat</h5>
+              <p class="card-subtitle mb-4" id="dash-space-sub"></p>
+              <div id="dash-space"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-4">
+            <div class="card h-full"><div class="card-body p-6">
+              <div class="flex items-baseline justify-between gap-2"><h5 class="card-title">Isu utama</h5><a href="#semakan" data-go="semakan" class="text-sm text-primary">Lihat semua</a></div>
+              <p class="card-subtitle mb-4">Paling serius dahulu</p>
+              <div id="dash-issues" class="space-y-3"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12">
+            <div class="card"><div class="card-body p-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                <div><h5 class="card-title">Capaian antara VLAN</h5><p class="card-subtitle">Ping antara setiap pasangan host, dikumpul mengikut VLAN</p></div>
+                <a href="#semakan" data-go="semakan" class="text-sm text-primary">Matriks penuh</a>
+              </div>
+              <div id="dash-vlanmatrix" class="overflow-x-auto"></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOPOLOGI -->
+      <section id="tab-topologi" class="tab-pane">
+        <div class="card mb-6"><div class="card-body px-4 py-3 flex flex-wrap items-center gap-2">
+          <span class="text-xs uppercase tracking-wider text-bodytext dark:text-darklink me-1">Tambah</span>
+          <div id="palette" class="flex flex-wrap gap-2"></div>
+          <span class="w-px h-7 bg-border dark:bg-darkborder mx-1"></span>
+          <button id="connect" class="btn-outline-primary normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:link-linear" class="text-lg"></iconify-icon>Sambung</button>
+          <button id="auto" class="btn normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:magic-stick-3-linear" class="text-lg"></iconify-icon>Agih IP automatik</button>
+          <div class="ms-auto flex flex-wrap gap-2">
+            <button id="export" class="btn-light-primary w-auto! rounded-md normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:download-minimalistic-linear" class="text-lg"></iconify-icon>Eksport</button>
+            <label class="btn-light-primary w-auto! rounded-md normal-case inline-flex items-center gap-2 text-sm py-1.5 cursor-pointer"><iconify-icon icon="solar:upload-minimalistic-linear" class="text-lg"></iconify-icon>Import<input id="import" type="file" accept=".json,application/json" hidden></label>
+          </div>
+        </div></div>
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 xl:col-span-8">
+            <div class="card"><div class="card-body p-3">
+              <p id="canvas-hint" class="text-xs px-2 pb-2 text-bodytext dark:text-darklink"></p>
+              <div class="rounded-md overflow-hidden border border-border dark:border-darkborder bg-white dark:bg-dark">
+                <svg id="canvas" class="topo w-full h-auto block select-none touch-none" viewBox="0 0 1200 640" role="img" aria-label="Lukisan topologi rangkaian"></svg>
+              </div>
+              <div id="legend" class="flex flex-wrap gap-x-5 gap-y-1 px-2 pt-3 text-xs"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-4">
+            <div class="card"><div class="card-body p-6" id="props"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PELAN -->
+      <section id="tab-pelan" class="tab-pane">
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 xl:col-span-5">
+            <div class="card"><div class="card-body p-6">
+              <h5 class="card-title">Keperluan</h5>
+              <p class="card-subtitle mb-4">Blok alamat kampus dan bilangan host setiap jabatan</p>
+              <label class="block text-sm font-medium text-dark dark:text-white">Rangkaian asas
+                <input id="base" class="form-control mt-1 font-mono" placeholder="172.16.10.0/24">
+              </label>
+              <div class="overflow-x-auto mt-5">
+                <table class="w-full text-sm">
+                  <thead><tr class="text-left text-xs uppercase tracking-wider text-bodytext dark:text-darklink"><th class="py-2 pe-2">VLAN</th><th class="py-2 pe-2">Nama</th><th class="py-2 pe-2">Host</th><th class="py-2 pe-2" title="Host yang dilukis dalam topologi">Dilukis</th><th></th></tr></thead>
+                  <tbody id="vlan-rows"></tbody>
+                </table>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-4">
+                <button id="add-vlan" class="btn-outline-primary normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:add-circle-linear" class="text-lg"></iconify-icon>Tambah VLAN</button>
+                <button id="apply-plan" class="btn normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:magic-stick-3-linear" class="text-lg"></iconify-icon>Guna pelan pada topologi</button>
+              </div>
+              <p id="plan-status" class="text-xs mt-3"></p>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-7">
+            <div class="card mb-6"><div class="card-body p-6">
+              <h5 class="card-title">Pelan subnet (VLSM)</h5>
+              <p class="card-subtitle mb-4" id="plan-sub"></p>
+              <div id="plan-bar" class="mb-5"></div>
+              <div class="overflow-x-auto"><table class="w-full text-sm" id="plan-table"></table></div>
+            </div></div>
+            <div class="card"><div class="card-body p-6">
+              <h5 class="card-title">Langkah demi langkah</h5>
+              <p class="card-subtitle mb-4">Cara saiz setiap subnet dikira</p>
+              <ol id="plan-steps" class="space-y-3 text-sm"></ol>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEMAKAN -->
+      <section id="tab-semakan" class="tab-pane">
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 xl:col-span-6">
+            <div class="card"><div class="card-body p-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                <div><h5 class="card-title">Isu ditemui</h5><p class="card-subtitle" id="issues-sub"></p></div>
+                <div id="issue-filters" class="flex gap-2"></div>
+              </div>
+              <div id="issues" class="space-y-3"></div>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-6">
+            <div class="card"><div class="card-body p-6">
+              <h5 class="card-title">Matriks ping</h5>
+              <p class="card-subtitle mb-4">Setiap sel ialah ping dari baris ke lajur. Klik sel untuk lihat laluannya.</p>
+              <div id="matrix" class="overflow-x-auto"></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LALUAN -->
+      <section id="tab-laluan" class="tab-pane">
+        <div class="card mb-6"><div class="card-body px-4 py-3 flex flex-wrap items-end gap-3">
+          <label class="text-sm font-medium text-dark dark:text-white">Dari
+            <select id="ping-src" class="mt-1 block min-w-[200px]"></select>
+          </label>
+          <label class="text-sm font-medium text-dark dark:text-white">Ke
+            <select id="ping-dst" class="mt-1 block min-w-[240px]"></select>
+          </label>
+          <button id="ping-run" class="btn normal-case inline-flex items-center gap-2"><iconify-icon icon="solar:play-linear" class="text-lg"></iconify-icon>Hantar ping</button>
+          <span id="ping-result" class="ms-auto"></span>
+        </div></div>
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 xl:col-span-8">
+            <div class="card"><div class="card-body p-3">
+              <div class="rounded-md overflow-hidden border border-border dark:border-darkborder bg-white dark:bg-dark">
+                <svg id="trace-canvas" class="topo w-full h-auto block select-none" viewBox="0 0 1200 640" role="img" aria-label="Laluan paket"></svg>
+              </div>
+            </div></div>
+          </div>
+          <div class="col-span-12 xl:col-span-4">
+            <div class="card"><div class="card-body p-6">
+              <h5 class="card-title">Langkah</h5>
+              <p class="card-subtitle mb-4">Apa yang setiap peranti buat</p>
+              <div id="trace-steps"><p class="text-sm">Pilih dua peranti dan tekan Hantar ping.</p></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KONFIG -->
+      <section id="tab-konfig" class="tab-pane">
+        <div class="card"><div class="card-body p-6">
+          <div class="flex flex-wrap items-end gap-3 mb-4">
+            <label class="text-sm font-medium text-dark dark:text-white">Peranti
+              <select id="cfg-dev" class="mt-1 block min-w-[220px]"></select>
+            </label>
+            <button id="cfg-copy" class="btn-outline-primary normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:copy-linear" class="text-lg"></iconify-icon>Salin</button>
+            <button id="cfg-all" class="btn-light-primary w-auto! rounded-md normal-case inline-flex items-center gap-2 text-sm py-1.5"><iconify-icon icon="solar:download-minimalistic-linear" class="text-lg"></iconify-icon>Muat turun semua (.txt)</button>
+            <p class="text-xs basis-full">Konfigurasi gaya Cisco IOS yang dijana daripada lukisan anda: router-on-a-stick, port access dan trunk. Boleh ditampal ke Packet Tracer untuk diuji.</p>
+          </div>
+          <pre id="cfg-out" class="text-[13px] leading-relaxed font-mono bg-lightgray dark:bg-darkgray/40 rounded-md p-5 overflow-x-auto text-dark dark:text-white"></pre>
+        </div></div>
+      </section>
+
+      <!-- TENTANG -->
+      <section id="tab-tentang" class="tab-pane">
+        <div class="grid grid-cols-12 gap-6">
+          <div class="col-span-12 lg:col-span-7">
+            <div class="card"><div class="card-body p-6 prose-sm space-y-4 text-sm leading-relaxed">
+              <h5 class="card-title">Kenapa alat ini</h5>
+              <p>Sebelum peralatan dipasang, jurutera rangkaian melukis topologi, membahagi rangkaian kepada VLAN, merancang subnet dan menyemak alamat. Kesilapan kecil seperti IP bertindih atau gateway yang salah biasanya hanya dijumpai selepas pengguna mengadu tiada internet. RangkaKampus membolehkan semua itu diuji dalam pelayar dahulu.</p>
+              <h5 class="card-title">Cara ia membuat keputusan</h5>
+              <ul class="list-disc ps-5 space-y-2">
+                <li><strong>Pelan subnet (VLSM):</strong> setiap VLAN perlukan bilangan host + 1 alamat gateway + alamat rangkaian dan broadcast. Saiz dibundarkan ke kuasa dua terdekat. VLAN terbesar diagih dahulu supaya setiap blok sejajar.</li>
+                <li><strong>Port:</strong> link switch ke PC, server atau AP ialah port access dalam VLAN peranti itu. Link switch ke switch atau ke router ialah trunk 802.1Q yang membawa semua VLAN. AP membawa satu VLAN (satu SSID).</li>
+                <li><strong>Penghalaan:</strong> satu router dengan subinterface bagi setiap VLAN (router-on-a-stick). Gateway setiap VLAN ialah alamat boleh guna pertama.</li>
+                <li><strong>Ping:</strong> sumber membandingkan alamat destinasi dengan subnetnya sendiri. Jika sama, ia ARP terus dalam VLAN. Jika tidak, ia hantar ke gateway, router memilih subinterface yang betul, dan ARP sekali lagi dalam VLAN destinasi. Balasan diuji dengan tetapan destinasi sendiri, jadi gateway salah di sebelah sana juga dikesan.</li>
+                <li><strong>Semakan:</strong> IP bertindih, alamat rangkaian atau broadcast digunakan sebagai host, IP di luar subnet VLAN, mask tidak sama, gateway salah atau tiada, VLAN AP tidak sepadan, subnet bertindih di router, VLAN penuh, gelung switch dan peranti tidak bersambung.</li>
+              </ul>
+              <h5 class="card-title">Had</h5>
+              <ul class="list-disc ps-5 space-y-2">
+                <li>Satu router sahaja dihalakan. Laluan static atau OSPF antara router, ACL, NAT dan DHCP sebenar tidak disimulasi.</li>
+                <li>Gelung switch dilaporkan, tetapi STP tidak disimulasi: laluan terpendek dipilih.</li>
+                <li>IPv4 sahaja.</li>
+              </ul>
+            </div></div>
+          </div>
+          <div class="col-span-12 lg:col-span-5">
+            <div class="card"><div class="card-body p-6 space-y-4 text-sm leading-relaxed">
+              <h5 class="card-title">Data</h5>
+              <p>Tiada pangkalan data. Semua yang anda lukis disimpan dalam <code>localStorage</code> pelayar ini dan boleh dieksport atau diimport sebagai fail JSON. Senario contoh ditulis tangan dalam <code>js/presets.js</code>.</p>
+              <h5 class="card-title">Teknologi</h5>
+              <p>HTML, JavaScript tanpa framework dan SVG. Antara muka dibina atas template TailwindAdmin (MIT) dengan Tailwind CSS v4. Ikon Solar dan Material Design disimpan dalam repo, jadi laman ini berfungsi tanpa CDN ikon. Logik rangkaian ada dalam <code>js/net.js</code> dan diuji dengan <code>npm test</code>.</p>
+              <h5 class="card-title">Cuba ini</h5>
+              <ol class="list-decimal ps-5 space-y-2">
+                <li>Pilih senario <em>Kampus dengan 4 ralat</em> di atas, kemudian buka Semakan.</li>
+                <li>Di Laluan paket, ping dari PC-Lab3 ke PC-Admin1 dan lihat di mana ia gagal.</li>
+                <li>Betulkan gateway PC-Lab3 di Topologi, dan ping semula.</li>
+              </ol>
+            </div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-dark text-white text-sm rounded-md px-4 py-2 shadow-md opacity-0 pointer-events-none transition-opacity"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
